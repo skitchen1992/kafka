@@ -14,3 +14,43 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: nikita
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db_for_learn
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  producer:
+    build:
+      context: .
+      dockerfile: producer/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://nikita:password@postgres:5432/db_for_learn
+      KAFKA_SERVER: kafka:29092
+    depends_on:
+      - kafka
+      - postgres
+
+  consumer:
+    build:
+      context: .
+      dockerfile: consumer/Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://nikita:password@postgres:5432/db_for_learn
+      KAFKA_SERVER: kafka:29092
+    depends_on:
+      - kafka
+      - postgres
+
+volumes:
+  postgres_data:

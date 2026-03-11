@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from pydantic import BaseModel
 from kafka import KafkaProducer
@@ -5,9 +6,9 @@ import json
 
 app = FastAPI(title="Kafka Producer")
 
-# Подключение к Kafka (localhost:9092 при запуске вне Docker)
-KAFKA_SERVER = "localhost:9092"
-TOPIC = "messages"
+# Подключение к Kafka (kafka:29092 в Docker, localhost:9092 при локальном запуске)
+KAFKA_SERVER = os.getenv("KAFKA_SERVER", "localhost:9092")
+TOPIC = "errors"
 
 producer = KafkaProducer(
     bootstrap_servers=[KAFKA_SERVER],
@@ -16,13 +17,21 @@ producer = KafkaProducer(
 
 
 class Message(BaseModel):
-    text: str
+    code: int
+    message: str
+    details: str
 
 
-@app.post("/publish")
+@app.post("/errors")
 def publish(message: Message):
     """Отправляет сообщение в Kafka"""
-    producer.send(TOPIC, value={"text": message.text})
+    producer.send(
+        TOPIC,
+        value={
+            "code": message.code,
+            "message": message.message,
+            "details": message.details,
+        },
+    )
     producer.flush()
-    return {"status": "ok", "message": message.text}
-
+    return {"status": "ok"}
